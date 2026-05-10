@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Cast Log</title>
+  <meta name="description" content="Personal fishing journal" />
+  <meta name="theme-color" content="#0a1628" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Cast Log" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,500;1,300;1,400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink:       #0a1628;
+      --ink-mid:   #1a2e4a;
+      --ink-light: #2a4a6e;
+      --water:     #1e6b8c;
+      --water-bright: #2d9cc4;
+      --gold:      #c8a84b;
+      --gold-dim:  #8a6f2e;
+      --cream:     #f0e8d0;
+      --cream-dim: #c8b898;
+      --white:     #ffffff;
+      --danger:    #c45a3a;
+      --safe:      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--ink);
+      color: var(--cream);
+      font-family: 'Crimson Pro', Georgia, serif;
+      font-size: 16px;
+      line-height: 1.5;
+      overflow: hidden;
+    }
+
+    /* ─── NOISE TEXTURE OVERLAY ─────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    }
+
+    /* ─── APP SHELL ─────────────────────────────────────────── */
+    #app {
+      position: relative; z-index: 1;
+      height: 100dvh;
+      display: flex; flex-direction: column;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    /* ─── HEADER ─────────────────────────────────────────────── */
+    header {
+      flex-shrink: 0;
+      padding: 16px 20px 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid rgba(200,168,75,0.2);
+      background: linear-gradient(180deg, rgba(10,22,40,0.98) 0%, rgba(10,22,40,0.85) 100%);
+      backdrop-filter: blur(10px);
+    }
+
+    .logo {
+      display: flex; align-items: center; gap: 10px;
+    }
+
+    .logo-icon {
+      width: 36px; height: 36px;
+    }
+
+    .logo h1 {
+      font-family: 'Cinzel', serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      text-shadow: 0 0 20px rgba(200,168,75,0.3);
+    }
+
+    .logo span {
+      display: block;
+      font-family: 'Crimson Pro', serif;
+      font-size: 0.7rem;
+      font-weight: 300;
+      letter-spacing: 0.2em;
+      color: var(--cream-dim);
+      text-transform: uppercase;
+      margin-top: -2px;
+    }
+
+    .header-stats {
+      text-align: right;
+      font-size: 0.75rem;
+      color: var(--cream-dim);
+      font-family: 'Crimson Pro', serif;
+    }
+
+    .header-stats strong {
+      display: block;
+      font-family: 'Cinzel', serif;
+      font-size: 1.1rem;
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    /* ─── NAV TABS ───────────────────────────────────────────── */
+    nav {
+      flex-shrink: 0;
+      display: flex;
+      border-bottom: 1px solid rgba(200,168,75,0.15);
+      background: var(--ink-mid);
+    }
+
+    nav button {
+      flex: 1; background: none; border: none; cursor: pointer;
+      padding: 10px 6px;
+      font-family: 'Cinzel', serif;
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--cream-dim);
+      transition: color 0.2s, border-bottom 0.2s;
+      border-bottom: 2px solid transparent;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+
+    nav button .nav-icon { font-size: 1.1rem; }
+
+    nav button.active {
+      color: var(--gold);
+      border-bottom-color: var(--gold);
+    }
+
+    /* ─── MAIN CONTENT ───────────────────────────────────────── */
+    main {
+      flex: 1; overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .view { display: none; padding: 16px; }
+    .view.active { display: block; }
+
+    /* ─── LOG VIEW ───────────────────────────────────────────── */
+    .fab {
+      position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); right: 20px;
+      width: 56px; height: 56px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--gold), var(--gold-dim));
+      border: none; cursor: pointer;
+      font-size: 1.6rem; line-height: 56px; text-align: center;
+      box-shadow: 0 4px 24px rgba(200,168,75,0.4);
+      z-index: 100;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    .fab:active { transform: scale(0.93); box-shadow: 0 2px 12px rgba(200,168,75,0.3); }
+
+    .entry-card {
+      background: linear-gradient(135deg, rgba(26,46,74,0.8) 0%, rgba(30,107,140,0.15) 100%);
+      border: 1px solid rgba(200,168,75,0.15);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      cursor: pointer;
+      transition: border-color 0.2s, transform 0.15s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .entry-card::before {
+      content: '';
+      position: absolute; left: 0; top: 0; bottom: 0;
+      width: 3px;
+      background: var(--gold);
+      opacity: 0.6;
+    }
+
+    .entry-card:active { transform: scale(0.98); border-color: rgba(200,168,75,0.4); }
+
+    .entry-card.no-catch::before { background: var(--water); opacity: 0.4; }
+
+    .entry-header {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      margin-bottom: 6px;
+    }
+
+    .entry-date {
+      font-family: 'Cinzel', serif;
+      font-size: 0.7rem;
+      letter-spacing: 0.1em;
+      color: var(--gold);
+    }
+
+    .catch-badge {
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-weight: 500;
+    }
+
+    .catch-badge.caught {
+      background: rgba(200,168,75,0.15);
+      color: var(--gold);
+      border: 1px solid rgba(200,168,75,0.3);
+    }
+
+    .catch-badge.no-catch-badge {
+      background: rgba(30,107,140,0.15);
+      color: var(--water-bright);
+      border: 1px solid rgba(30,107,140,0.3);
+    }
+
+    .entry-location {
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--cream);
+      margin-bottom: 4px;
+    }
+
+    .entry-meta {
+      font-size: 0.8rem;
+      color: var(--cream-dim);
+      display: flex; flex-wrap: wrap; gap: 10px;
+    }
+
+    .entry-meta span { display: flex; align-items: center; gap: 3px; }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--cream-dim);
+    }
+
+    .empty-state .big-icon {
+      font-size: 3.5rem;
+      margin-bottom: 16px;
+      opacity: 0.4;
+    }
+
+    .empty-state h3 {
+      font-family: 'Cinzel', serif;
+      font-size: 1rem;
+      color: var(--cream-dim);
+      margin-bottom: 8px;
+      font-weight: 400;
+    }
+
+    .empty-state p {
+      font-size: 0.875rem;
+      opacity: 0.7;
+    }
+
+    /* ─── FORM / MODAL ───────────────────────────────────────── */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(5, 12, 24, 0.92);
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-overlay.open { display: flex; flex-direction: column; }
+
+    .modal {
+      flex: 1; overflow-y: auto;
+      padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+      padding-top: calc(20px + env(safe-area-inset-top));
+    }
+
+    .modal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    .modal-title {
+      font-family: 'Cinzel', serif;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--gold);
+      letter-spacing: 0.05em;
+    }
+
+    .btn-close {
+      background: rgba(240,232,208,0.1); border: none; cursor: pointer;
+      width: 32px; height: 32px; border-radius: 50%;
+      font-size: 1rem; color: var(--cream-dim);
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s;
+    }
+
+    .btn-close:active { background: rgba(240,232,208,0.2); }
+
+    .form-section {
+      margin-bottom: 20px;
+    }
+
+    .form-section-title {
+      font-family: 'Cinzel', serif;
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gold);
+      opacity: 0.7;
+      margin-bottom: 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(200,168,75,0.15);
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--cream-dim);
+      letter-spacing: 0.05em;
+      margin-bottom: 5px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: rgba(26,46,74,0.6);
+      border: 1px solid rgba(200,168,75,0.2);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: var(--cream);
+      font-family: 'Crimson Pro', serif;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+      margin-bottom: 14px;
+      -webkit-appearance: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: rgba(200,168,75,0.5);
+    }
+
+    select option { background: var(--ink-mid); }
+
+    textarea { resize: vertical; min-height: 80px; }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px;
+      background: rgba(26,46,74,0.4);
+      border: 1px solid rgba(200,168,75,0.15);
+      border-radius: 8px;
+      margin-bottom: 14px;
+    }
+
+    .toggle-label { font-size: 0.9rem; color: var(--cream); }
+
+    .toggle {
+      width: 44px; height: 24px; border-radius: 12px;
+      background: rgba(200,168,75,0.2);
+      border: 1px solid rgba(200,168,75,0.3);
+      cursor: pointer; position: relative;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+
+    .toggle.on { background: var(--gold); border-color: var(--gold); }
+
+    .toggle::after {
+      content: '';
+      position: absolute; top: 2px; left: 2px;
+      width: 18px; height: 18px; border-radius: 50%;
+      background: var(--cream);
+      transition: transform 0.2s;
+    }
+
+    .toggle.on::after { transform: translateX(20px); }
+
+    .fish-fields { display: none; }
+    .fish-fields.show { display: block; }
+
+    .btn-primary {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, var(--gold), var(--gold-dim));
+      border: none; border-radius: 10px;
+      font-family: 'Cinzel', serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: var(--ink);
+      cursor: pointer;
+      margin-top: 8px;
+      transition: opacity 0.15s, transform 0.15s;
+    }
+
+    .btn-primary:active { opacity: 0.85; transform: scale(0.98); }
+
+    .btn-danger {
+      width: 100%;
+      padding: 12px;
+      background: transparent;
+      border: 1px solid rgba(196,90,58,0.4);
+      border-radius: 10px;
+      font-family: 'Cinzel', serif;
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      color: var(--danger);
+      cursor: pointer;
+      margin-top: 10px;
+      transition: background 0.15s;
+    }
+
+    .btn-danger:active { background: rgba(196,90,58,0.1); }
+
+    /* ─── STATS VIEW ─────────────────────────────────────────── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: linear-gradient(135deg, rgba(26,46,74,0.7) 0%, rgba(30,107,140,0.1) 100%);
+      border: 1px solid rgba(200,168,75,0.15);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .stat-card.full { grid-column: 1 / -1; }
+
+    .stat-value {
+      font-family: 'Cinzel', serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--gold);
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--cream-dim);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .section-title {
+      font-family: 'Cinzel', serif;
+      font-size: 0.8rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--gold);
+      opacity: 0.8;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(200,168,75,0.15);
+    }
+
+    .list-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(200,168,75,0.07);
+      font-size: 0.9rem;
+    }
+
+    .list-item:last-child { border-bottom: none; }
+    .list-item .name { color: var(--cream); }
+    .list-item .count {
+      font-family: 'Cinzel', serif;
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    .progress-bar {
+      height: 3px;
+      background: rgba(200,168,75,0.15);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold-dim), var(--gold));
+      border-radius: 2px;
+      transition: width 0.5s ease;
+    }
+
+    /* ─── DETAIL VIEW ────────────────────────────────────────── */
+    .detail-hero {
+      background: linear-gradient(135deg, rgba(26,46,74,0.9), rgba(30,107,140,0.2));
+      border: 1px solid rgba(200,168,75,0.2);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .detail-date {
+      font-family: 'Cinzel', serif;
+      font-size: 0.7rem;
+      letter-spacing: 0.15em;
+      color: var(--gold);
+      opacity: 0.8;
+      margin-bottom: 6px;
+    }
+
+    .detail-location {
+      font-size: 1.5rem;
+      font-weight: 500;
+      color: var(--cream);
+      margin-bottom: 12px;
+      line-height: 1.2;
+    }
+
+    .detail-tags {
+      display: flex; flex-wrap: wrap; gap: 8px;
+    }
+
+    .tag {
+      font-size: 0.75rem;
+      padding: 3px 10px;
+      border-radius: 20px;
+      background: rgba(200,168,75,0.1);
+      border: 1px solid rgba(200,168,75,0.2);
+      color: var(--cream-dim);
+    }
+
+    .detail-section {
+      background: rgba(26,46,74,0.4);
+      border: 1px solid rgba(200,168,75,0.1);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .detail-section h3 {
+      font-family: 'Cinzel', serif;
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gold);
+      opacity: 0.7;
+      margin-bottom: 10px;
+    }
+
+    .detail-row {
+      display: flex; justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(200,168,75,0.06);
+      font-size: 0.9rem;
+    }
+
+    .detail-row:last-child { border-bottom: none; }
+    .detail-row .key { color: var(--cream-dim); }
+    .detail-row .val { color: var(--cream); font-weight: 500; }
+
+    .detail-notes {
+      font-size: 0.95rem;
+      color: var(--cream-dim);
+      font-style: italic;
+      line-height: 1.6;
+    }
+
+    .back-btn {
+      display: flex; align-items: center; gap: 6px;
+      background: none; border: none; cursor: pointer;
+      color: var(--gold); font-family: 'Cinzel', serif;
+      font-size: 0.75rem; letter-spacing: 0.1em;
+      margin-bottom: 16px; padding: 0;
+    }
+
+    /* ─── SCROLLBAR ──────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(200,168,75,0.2); border-radius: 2px; }
+
+    /* ─── ANIMATIONS ─────────────────────────────────────────── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .entry-card { animation: fadeUp 0.25s ease both; }
+
+    .rating-stars {
+      display: flex; gap: 6px; margin-bottom: 14px;
+    }
+
+    .star-btn {
+      background: none; border: none; cursor: pointer;
+      font-size: 1.5rem; color: rgba(200,168,75,0.25);
+      transition: color 0.1s, transform 0.1s;
+      padding: 2px;
+    }
+
+    .star-btn.lit { color: var(--gold); }
+    .star-btn:active { transform: scale(1.2); }
+  </style>
+</head>
+<body>
+
+<div id="app">
+  <header>
+    <div class="logo">
+      <svg class="logo-icon" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="18" cy="18" r="17" stroke="#c8a84b" stroke-width="1.2" opacity="0.4"/>
+        <path d="M8 24 Q14 14 22 18 Q28 21 30 14" stroke="#c8a84b" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        <circle cx="30" cy="14" r="2.5" fill="#c8a84b" opacity="0.9"/>
+        <path d="M26 26 L30 22 L28 28 L24 26 Z" fill="#2d9cc4" opacity="0.8"/>
+        <path d="M8 24 L6 27 L10 26 Z" fill="#c8a84b" opacity="0.6"/>
+      </svg>
+      <div>
+        <h1>Cast Log</h1>
+        <span>Fishing Journal</span>
+      </div>
+    </div>
+    <div class="header-stats">
+      <strong id="total-catches">0</strong>
+      total catches
+    </div>
+  </header>
+
+  <nav>
+    <button class="active" onclick="switchTab('log')" id="tab-log">
+      <span class="nav-icon">📋</span> Log
+    </button>
+    <button onclick="switchTab('stats')" id="tab-stats">
+      <span class="nav-icon">📊</span> Stats
+    </button>
+  </nav>
+
+  <main>
+    <!-- LOG VIEW -->
+    <div class="view active" id="view-log">
+      <div id="entries-list"></div>
+    </div>
+
+    <!-- STATS VIEW -->
+    <div class="view" id="view-stats">
+      <div class="stats-grid" id="stats-grid"></div>
+      <div id="stats-breakdown"></div>
+    </div>
+
+    <!-- DETAIL VIEW -->
+    <div class="view" id="view-detail">
+      <button class="back-btn" onclick="closeDetail()">← Back to Log</button>
+      <div id="detail-content"></div>
+    </div>
+  </main>
+</div>
+
+<!-- FAB -->
+<button class="fab" onclick="openForm()" title="New Entry">＋</button>
+
+<!-- NEW/EDIT ENTRY MODAL -->
+<div class="modal-overlay" id="form-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="form-title">New Entry</div>
+      <button class="btn-close" onclick="closeForm()">✕</button>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">The Outing</div>
+
+      <label>Date</label>
+      <input type="date" id="f-date" />
+
+      <label>Location / Water Body</label>
+      <input type="text" id="f-location" placeholder="e.g. Puddingstone Lake" />
+
+      <div class="row-2">
+        <div>
+          <label>Start Time</label>
+          <input type="time" id="f-time-start" />
+        </div>
+        <div>
+          <label>End Time</label>
+          <input type="time" id="f-time-end" />
+        </div>
+      </div>
+
+      <label>Weather</label>
+      <select id="f-weather">
+        <option value="">— select —</option>
+        <option>☀️ Sunny</option>
+        <option>⛅ Partly Cloudy</option>
+        <option>☁️ Overcast</option>
+        <option>🌧️ Rainy</option>
+        <option>💨 Windy</option>
+        <option>🌫️ Foggy</option>
+      </select>
+
+      <label>Water Conditions</label>
+      <select id="f-water">
+        <option value="">— select —</option>
+        <option>Glass Calm</option>
+        <option>Light Chop</option>
+        <option>Moderate</option>
+        <option>Rough</option>
+        <option>Murky</option>
+        <option>Clear</option>
+      </select>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Tackle</div>
+
+      <label>Lure / Bait</label>
+      <input type="text" id="f-lure" placeholder="e.g. Kastmaster, Rooster Tail" />
+
+      <label>Lure Color / Size</label>
+      <input type="text" id="f-lure-detail" placeholder="e.g. gold, 1/4 oz" />
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Catch</div>
+
+      <div class="toggle-row">
+        <span class="toggle-label">Did you catch something?</span>
+        <div class="toggle" id="caught-toggle" onclick="toggleCaught()"></div>
+      </div>
+
+      <div class="fish-fields" id="fish-fields">
+        <label>Species</label>
+        <input type="text" id="f-species" placeholder="e.g. Bass, Trout, Bluegill" />
+
+        <div class="row-2">
+          <div>
+            <label>Length (inches)</label>
+            <input type="number" id="f-length" placeholder="12" step="0.5" />
+          </div>
+          <div>
+            <label>Weight (lbs)</label>
+            <input type="number" id="f-weight" placeholder="1.5" step="0.1" />
+          </div>
+        </div>
+
+        <label>Kept or Released?</label>
+        <select id="f-kept">
+          <option value="released">Released 🎣</option>
+          <option value="kept">Kept 🍳</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Vibe Check</div>
+
+      <label>How was the session?</label>
+      <div class="rating-stars" id="rating-stars">
+        <button class="star-btn" data-val="1" onclick="setRating(1)">★</button>
+        <button class="star-btn" data-val="2" onclick="setRating(2)">★</button>
+        <button class="star-btn" data-val="3" onclick="setRating(3)">★</button>
+        <button class="star-btn" data-val="4" onclick="setRating(4)">★</button>
+        <button class="star-btn" data-val="5" onclick="setRating(5)">★</button>
+      </div>
+
+      <label>Notes</label>
+      <textarea id="f-notes" placeholder="What happened out there? Tips for next time?"></textarea>
+    </div>
+
+    <button class="btn-primary" onclick="saveEntry()">Save Entry</button>
+    <button class="btn-danger" id="delete-btn" style="display:none" onclick="deleteEntry()">Delete Entry</button>
+  </div>
+</div>
+
+<script>
+  // ─── DATA ────────────────────────────────────────────────
+  let entries = JSON.parse(localStorage.getItem('castlog_entries') || '[]');
+  let editingId = null;
+  let currentRating = 0;
+  let caughtToggleOn = false;
+
+  function save() {
+    localStorage.setItem('castlog_entries', JSON.stringify(entries));
+  }
+
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  // ─── TAB SWITCHING ────────────────────────────────────────
+  function switchTab(tab) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById('view-' + tab).classList.add('active');
+    document.getElementById('tab-' + tab).classList.add('active');
+    if (tab === 'stats') renderStats();
+    if (tab === 'log') renderLog();
+  }
+
+  // ─── FORM ─────────────────────────────────────────────────
+  function openForm(id) {
+    editingId = id || null;
+    const modal = document.getElementById('form-modal');
+    modal.classList.add('open');
+
+    if (id) {
+      const e = entries.find(x => x.id === id);
+      document.getElementById('form-title').textContent = 'Edit Entry';
+      document.getElementById('f-date').value = e.date || '';
+      document.getElementById('f-location').value = e.location || '';
+      document.getElementById('f-time-start').value = e.timeStart || '';
+      document.getElementById('f-time-end').value = e.timeEnd || '';
+      document.getElementById('f-weather').value = e.weather || '';
+      document.getElementById('f-water').value = e.water || '';
+      document.getElementById('f-lure').value = e.lure || '';
+      document.getElementById('f-lure-detail').value = e.lureDetail || '';
+      document.getElementById('f-species').value = e.species || '';
+      document.getElementById('f-length').value = e.length || '';
+      document.getElementById('f-weight').value = e.weight || '';
+      document.getElementById('f-kept').value = e.kept || 'released';
+      document.getElementById('f-notes').value = e.notes || '';
+      caughtToggleOn = !!e.caught;
+      setRating(e.rating || 0);
+      document.getElementById('delete-btn').style.display = 'block';
+    } else {
+      document.getElementById('form-title').textContent = 'New Entry';
+      document.getElementById('f-date').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('f-location').value = '';
+      document.getElementById('f-time-start').value = '';
+      document.getElementById('f-time-end').value = '';
+      document.getElementById('f-weather').value = '';
+      document.getElementById('f-water').value = '';
+      document.getElementById('f-lure').value = '';
+      document.getElementById('f-lure-detail').value = '';
+      document.getElementById('f-species').value = '';
+      document.getElementById('f-length').value = '';
+      document.getElementById('f-weight').value = '';
+      document.getElementById('f-kept').value = 'released';
+      document.getElementById('f-notes').value = '';
+      caughtToggleOn = false;
+      setRating(0);
+      document.getElementById('delete-btn').style.display = 'none';
+    }
+
+    updateToggleUI();
+    modal.scrollTop = 0;
+  }
+
+  function closeForm() {
+    document.getElementById('form-modal').classList.remove('open');
+  }
+
+  function toggleCaught() {
+    caughtToggleOn = !caughtToggleOn;
+    updateToggleUI();
+  }
+
+  function updateToggleUI() {
+    const toggle = document.getElementById('caught-toggle');
+    const fields = document.getElementById('fish-fields');
+    toggle.classList.toggle('on', caughtToggleOn);
+    fields.classList.toggle('show', caughtToggleOn);
+  }
+
+  function setRating(val) {
+    currentRating = val;
+    document.querySelectorAll('.star-btn').forEach(btn => {
+      btn.classList.toggle('lit', parseInt(btn.dataset.val) <= val);
+    });
+  }
+
+  function saveEntry() {
+    const location = document.getElementById('f-location').value.trim();
+    if (!location) { alert('Please add a location!'); return; }
+
+    const entry = {
+      id: editingId || uid(),
+      date: document.getElementById('f-date').value,
+      location,
+      timeStart: document.getElementById('f-time-start').value,
+      timeEnd: document.getElementById('f-time-end').value,
+      weather: document.getElementById('f-weather').value,
+      water: document.getElementById('f-water').value,
+      lure: document.getElementById('f-lure').value.trim(),
+      lureDetail: document.getElementById('f-lure-detail').value.trim(),
+      caught: caughtToggleOn,
+      species: document.getElementById('f-species').value.trim(),
+      length: parseFloat(document.getElementById('f-length').value) || null,
+      weight: parseFloat(document.getElementById('f-weight').value) || null,
+      kept: document.getElementById('f-kept').value,
+      notes: document.getElementById('f-notes').value.trim(),
+      rating: currentRating,
+    };
+
+    if (editingId) {
+      const idx = entries.findIndex(x => x.id === editingId);
+      entries[idx] = entry;
+    } else {
+      entries.unshift(entry);
+    }
+
+    save();
+    closeForm();
+    renderLog();
+    updateHeader();
+  }
+
+  function deleteEntry() {
+    if (!confirm('Delete this entry?')) return;
+    entries = entries.filter(x => x.id !== editingId);
+    save();
+    closeForm();
+    closeDetail();
+    renderLog();
+    updateHeader();
+  }
+
+  // ─── LOG RENDER ───────────────────────────────────────────
+  function renderLog() {
+    const list = document.getElementById('entries-list');
+    if (!entries.length) {
+      list.innerHTML = `
+        <div class="empty-state">
+          <div class="big-icon">🎣</div>
+          <h3>No entries yet</h3>
+          <p>Tap <strong>＋</strong> to log your first outing</p>
+        </div>`;
+      return;
+    }
+
+    const sorted = [...entries].sort((a, b) => (b.date || '') > (a.date || '') ? 1 : -1);
+
+    list.innerHTML = sorted.map((e, i) => `
+      <div class="entry-card ${e.caught ? '' : 'no-catch'}" 
+           style="animation-delay:${i * 0.04}s"
+           onclick="openDetail('${e.id}')">
+        <div class="entry-header">
+          <span class="entry-date">${formatDate(e.date)}</span>
+          <span class="catch-badge ${e.caught ? 'caught' : 'no-catch-badge'}">
+            ${e.caught ? (e.species || 'Catch') : 'No Catch'}
+          </span>
+        </div>
+        <div class="entry-location">${e.location}</div>
+        <div class="entry-meta">
+          ${e.weather ? `<span>${e.weather}</span>` : ''}
+          ${e.lure ? `<span>🪝 ${e.lure}</span>` : ''}
+          ${e.rating ? `<span>${'★'.repeat(e.rating)}</span>` : ''}
+          ${e.timeStart ? `<span>⏱ ${e.timeStart}${e.timeEnd ? '–' + e.timeEnd : ''}</span>` : ''}
+        </div>
+      </div>`).join('');
+  }
+
+  // ─── DETAIL VIEW ─────────────────────────────────────────
+  function openDetail(id) {
+    const e = entries.find(x => x.id === id);
+    if (!e) return;
+
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-detail').classList.add('active');
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+
+    const content = document.getElementById('detail-content');
+    content.innerHTML = `
+      <div class="detail-hero">
+        <div class="detail-date">${formatDate(e.date)}</div>
+        <div class="detail-location">${e.location}</div>
+        <div class="detail-tags">
+          ${e.weather ? `<span class="tag">${e.weather}</span>` : ''}
+          ${e.water ? `<span class="tag">${e.water}</span>` : ''}
+          ${e.rating ? `<span class="tag">${'★'.repeat(e.rating)}${'☆'.repeat(5 - e.rating)}</span>` : ''}
+        </div>
+      </div>
+
+      <div class="detail-section">
+        <h3>Outing</h3>
+        ${e.timeStart ? row('Time', `${e.timeStart}${e.timeEnd ? ' – ' + e.timeEnd : ''}`) : ''}
+        ${e.lure ? row('Lure', `${e.lure}${e.lureDetail ? ' · ' + e.lureDetail : ''}`) : ''}
+      </div>
+
+      ${e.caught ? `
+      <div class="detail-section">
+        <h3>Catch</h3>
+        ${e.species ? row('Species', e.species) : ''}
+        ${e.length ? row('Length', e.length + ' in') : ''}
+        ${e.weight ? row('Weight', e.weight + ' lbs') : ''}
+        ${row('Fate', e.kept === 'kept' ? 'Kept 🍳' : 'Released 🎣')}
+      </div>` : `
+      <div class="detail-section">
+        <h3>Catch</h3>
+        <div class="detail-notes" style="font-style:normal;color:var(--cream-dim)">No catch this outing.</div>
+      </div>`}
+
+      ${e.notes ? `
+      <div class="detail-section">
+        <h3>Notes</h3>
+        <div class="detail-notes">${e.notes}</div>
+      </div>` : ''}
+
+      <button class="btn-primary" style="margin-top:8px" onclick="openForm('${e.id}')">Edit Entry</button>
+    `;
+  }
+
+  function row(k, v) {
+    return `<div class="detail-row"><span class="key">${k}</span><span class="val">${v}</span></div>`;
+  }
+
+  function closeDetail() {
+    switchTab('log');
+  }
+
+  // ─── STATS ────────────────────────────────────────────────
+  function renderStats() {
+    const total = entries.length;
+    const caught = entries.filter(e => e.caught);
+    const catchRate = total ? Math.round((caught.length / total) * 100) : 0;
+
+    const speciesCounts = {};
+    caught.forEach(e => {
+      if (e.species) speciesCounts[e.species] = (speciesCounts[e.species] || 0) + 1;
+    });
+    const topSpecies = Object.entries(speciesCounts).sort((a,b) => b[1]-a[1]);
+
+    const lureCounts = {};
+    entries.forEach(e => {
+      if (e.lure) lureCounts[e.lure] = (lureCounts[e.lure] || 0) + 1;
+    });
+    const topLures = Object.entries(lureCounts).sort((a,b) => b[1]-a[1]).slice(0, 5);
+
+    const locationCounts = {};
+    entries.forEach(e => {
+      if (e.location) locationCounts[e.location] = (locationCounts[e.location] || 0) + 1;
+    });
+    const topLocations = Object.entries(locationCounts).sort((a,b) => b[1]-a[1]).slice(0, 5);
+
+    const maxWeight = caught.filter(e => e.weight).sort((a,b) => b.weight - a.weight)[0];
+    const avgRating = entries.filter(e => e.rating).reduce((s,e) => s + e.rating, 0) / (entries.filter(e=>e.rating).length || 1);
+
+    document.getElementById('stats-grid').innerHTML = `
+      <div class="stat-card">
+        <div class="stat-value">${total}</div>
+        <div class="stat-label">Outings</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">${caught.length}</div>
+        <div class="stat-label">Total Catches</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">${catchRate}%</div>
+        <div class="stat-label">Catch Rate</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">${maxWeight ? maxWeight.weight + '<small style="font-size:1rem"> lb</small>' : '—'}</div>
+        <div class="stat-label">Best Catch</div>
+      </div>
+      ${entries.filter(e=>e.rating).length ? `
+      <div class="stat-card full">
+        <div class="stat-value">${avgRating.toFixed(1)} <small style="font-size:1rem">/ 5</small></div>
+        <div class="stat-label">Average Session Rating</div>
+      </div>` : ''}
+    `;
+
+    let breakdown = '';
+
+    if (topSpecies.length) {
+      const maxS = topSpecies[0][1];
+      breakdown += `<div style="margin-bottom:20px">
+        <div class="section-title">Species</div>
+        ${topSpecies.map(([name, count]) => `
+          <div class="list-item">
+            <span class="name">${name}</span>
+            <span class="count">${count}</span>
+          </div>
+          <div class="progress-bar"><div class="progress-bar-fill" style="width:${Math.round(count/maxS*100)}%"></div></div>
+        `).join('')}
+      </div>`;
+    }
+
+    if (topLures.length) {
+      const maxL = topLures[0][1];
+      breakdown += `<div style="margin-bottom:20px">
+        <div class="section-title">Top Lures</div>
+        ${topLures.map(([name, count]) => `
+          <div class="list-item">
+            <span class="name">🪝 ${name}</span>
+            <span class="count">${count}x</span>
+          </div>
+          <div class="progress-bar"><div class="progress-bar-fill" style="width:${Math.round(count/maxL*100)}%"></div></div>
+        `).join('')}
+      </div>`;
+    }
+
+    if (topLocations.length) {
+      breakdown += `<div style="margin-bottom:20px">
+        <div class="section-title">Favorite Spots</div>
+        ${topLocations.map(([name, count]) => `
+          <div class="list-item">
+            <span class="name">📍 ${name}</span>
+            <span class="count">${count} visit${count>1?'s':''}</span>
+          </div>
+        `).join('')}
+      </div>`;
+    }
+
+    if (!total) {
+      breakdown = `<div class="empty-state"><div class="big-icon">📊</div><h3>No data yet</h3><p>Log some outings to see stats</p></div>`;
+    }
+
+    document.getElementById('stats-breakdown').innerHTML = breakdown;
+  }
+
+  // ─── HELPERS ──────────────────────────────────────────────
+  function formatDate(str) {
+    if (!str) return '—';
+    const d = new Date(str + 'T12:00:00');
+    return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  function updateHeader() {
+    document.getElementById('total-catches').textContent =
+      entries.filter(e => e.caught).length;
+  }
+
+  // ─── INIT ─────────────────────────────────────────────────
+  renderLog();
+  updateHeader();
+
+  // Register service worker
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+</script>
+</body>
+</html>
